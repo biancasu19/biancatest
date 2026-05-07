@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>客戶訂單查詢系統</title>
+
+  <style>
+    body {
+      font-family: "Microsoft JhengHei", Arial, sans-serif;
+      background: #f4f7fb;
+      margin: 0;
+      padding: 30px;
+      color: #333;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 28px;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 24px;
+      text-align: center;
+      color: #174a7c;
+    }
+
+    .note {
+      background: #eef6ff;
+      border-left: 5px solid #2f80ed;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    .search-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #cfd7df;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #2f80ed;
+      box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.12);
+    }
+
+    .btn-area {
+      text-align: center;
+      margin: 20px 0 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 28px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 0 6px;
+    }
+
+    .btn-search {
+      background: #1f77b4;
+      color: white;
+    }
+
+    .btn-search:hover {
+      background: #155f92;
+    }
+
+    .btn-clear {
+      background: #777;
+      color: white;
+    }
+
+    .btn-clear:hover {
+      background: #555;
+    }
+
+    .message {
+      text-align: center;
+      font-weight: bold;
+      margin: 14px 0;
+      min-height: 24px;
+    }
+
+    .success {
+      color: #16803c;
+    }
+
+    .error {
+      color: #c0392b;
+    }
+
+    .loading {
+      color: #174a7c;
+    }
+
+    .customer-card {
+      margin-top: 24px;
+      background: #f8fbff;
+      border: 1px solid #d8e6f5;
+      border-left: 6px solid #1f77b4;
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    h2 {
+      color: #174a7c;
+      margin: 8px 0 12px;
+    }
+
+    .summary {
+      margin: 14px 0;
+      padding: 12px;
+      background: #fff8e6;
+      border-left: 5px solid #f0ad4e;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      min-width: 850px;
+    }
+
+    th {
+      background: #174a7c;
+      color: white;
+      padding: 10px;
+      border: 1px solid #d6dce2;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 10px;
+      border: 1px solid #d6dce2;
+      text-align: center;
+    }
+
+    tr:nth-child(even) {
+      background: #f7f9fc;
+    }
+
+    .text-left {
+      text-align: left;
+    }
+
+    .money {
+      text-align: right;
+      font-weight: bold;
+    }
+
+    .raw-json {
+      margin-top: 20px;
+      background: #1f2937;
+      color: #e5e7eb;
+      padding: 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .search-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px;
+      }
+
+      .container {
+        padding: 18px;
+      }
+
+      .search-grid {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        width: 100%;
+        margin: 6px 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>客戶訂單查詢系統</h1>
+
+    <div class="note">
+      查詢規則：<br />
+      會員 ID、姓名、電話採「完全符合」；地址採「包含查詢」。
+    </div>
+
+    <div class="search-grid">
+      <div>
+        <label for="member_id">會員 ID</label>
+        <input type="text" id="member_id" placeholder="例如：1" />
+      </div>
+
+      <div>
+        <label for="name">姓名</label>
+        <input type="text" id="name" placeholder="例如：陳志明" />
+      </div>
+
+      <div>
+        <label for="phone">電話</label>
+        <input type="text" id="phone" placeholder="例如：0912-345-678" />
+      </div>
+
+      <div>
+        <label for="address">地址</label>
+        <input type="text" id="address" placeholder="例如：台北市" />
+      </div>
+    </div>
+
+    <div class="btn-area">
+      <button class="btn-search" onclick="searchCustomer()">查詢</button>
+      <button class="btn-clear" onclick="clearForm()">清除</button>
+    </div>
+
+    <div id="message" class="message"></div>
+    <div id="result"></div>
+
+    <pre id="rawJson" class="raw-json"></pre>
+  </div>
+
+  <script>
+    const WEBHOOK_URL = "https://u9vkep88.roamerhost.com/webhook/customer-order-search";
+
+    async function searchCustomer() {
+      const member_id = document.getElementById("member_id").value.trim();
+      const name = document.getElementById("name").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const address = document.getElementById("address").value.trim();
+
+      const messageDiv = document.getElementById("message");
+      const resultDiv = document.getElementById("result");
+      const rawJson = document.getElementById("rawJson");
+
+      messageDiv.className = "message";
+      messageDiv.textContent = "";
+      resultDiv.innerHTML = "";
+      rawJson.style.display = "none";
+      rawJson.textContent = "";
+
+      if (!member_id && !name && !phone && !address) {
+        showMessage("請至少輸入一個查詢條件：會員 ID、姓名、電話或地址。", "error");
+        return;
+      }
+
+      const requestData = {
+        member_id: member_id,
+        name: name,
+        phone: phone,
+        address: address
+      };
+
+      try {
+        showMessage("查詢中，請稍候...", "loading");
+
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(requestData)
+        });
+
+        let data;
+        try {
+          data = await response.json();
+        } catch (jsonError) {
+          throw new Error("Webhook 回傳內容不是 JSON 格式。");
+        }
+
+        if (!response.ok) {
+          showMessage(`查詢失敗：HTTP ${response.status}`, "error");
+          showRawJson(data);
+          return;
+        }
+
+        if (data.status !== "success") {
+          showMessage(data.message || "查無符合條件的資料。", "error");
+          showRawJson(data);
+          return;
+        }
+
+        showMessage(
+          `${data.message || "查詢成功"}，共找到 ${data.matched_customer_count} 位客戶。`,
+          "success"
+        );
+
+        renderResult(data.data || []);
+      } catch (error) {
+        showMessage(
+          "查詢失敗。請確認 n8n Workflow 已啟用、Webhook URL 正確，或是否有 CORS 跨網域限制。",
+          "error"
+        );
+        console.error(error);
+      }
+    }
+
+    function renderResult(dataList) {
+      const resultDiv = document.getElementById("result");
+
+      if (!dataList || dataList.length === 0) {
+        resultDiv.innerHTML = "<p>查無資料。</p>";
+        return;
+      }
+
+      let html = "";
+
+      dataList.forEach((item, index) => {
+        const customer = item.customer || {};
+        const orders = item.orders || [];
+
+        html += `
+          <div class="customer-card">
+            <h2>客戶資料 ${dataList.length > 1 ? "#" + (index + 1) : ""}</h2>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>會員 ID</th>
+                    <th>姓名</th>
+                    <th>性別</th>
+                    <th>電話</th>
+                    <th>地址</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>${escapeHtml(customer.member_id)}</td>
+                    <td>${escapeHtml(customer.name)}</td>
+                    <td>${escapeHtml(customer.gender)}</td>
+                    <td>${escapeHtml(customer.phone)}</td>
+                    <td class="text-left">${escapeHtml(customer.address)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="summary">
+              訂單筆數：${formatNumber(item.order_count)} 筆　
+              訂單總金額：NT$ ${formatNumber(item.total_amount)}
+            </div>
+
+            <h2>訂單明細</h2>
+        `;
+
+        if (orders.length === 0) {
+          html += `<p>此客戶目前沒有訂單資料。</p>`;
+        } else {
+          html += `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>序號</th>
+                    <th>訂單編號</th>
+                    <th>會員 ID</th>
+                    <th>會員姓名</th>
+                    <th>購買商品</th>
+                    <th>購買金額</th>
+                    <th>交易時間</th>
+                  </tr>
+                </thead>
+                <tbody>
+          `;
+
+          orders.forEach((order, orderIndex) => {
+            html += `
+              <tr>
+                <td>${orderIndex + 1}</td>
+                <td>${escapeHtml(order.order_no)}</td>
+                <td>${escapeHtml(order.member_id)}</td>
+                <td>${escapeHtml(order.member_name)}</td>
+                <td class="text-left">${escapeHtml(order.product)}</td>
+                <td class="money">NT$ ${formatNumber(order.amount)}</td>
+                <td>${escapeHtml(order.transaction_time)}</td>
+              </tr>
+            `;
+          });
+
+          html += `
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        html += `</div>`;
+      });
+
+      resultDiv.innerHTML = html;
+    }
+
+    function clearForm() {
+      document.getElementById("member_id").value = "";
+      document.getElementById("name").value = "";
+      document.getElementById("phone").value = "";
+      document.getElementById("address").value = "";
+      document.getElementById("message").className = "message";
+      document.getElementById("message").textContent = "";
+      document.getElementById("result").innerHTML = "";
+      document.getElementById("rawJson").style.display = "none";
+      document.getElementById("rawJson").textContent = "";
+    }
+
+    function showMessage(text, type) {
+      const messageDiv = document.getElementById("message");
+      messageDiv.className = `message ${type}`;
+      messageDiv.textContent = text;
+    }
+
+    function showRawJson(data) {
+      const rawJson = document.getElementById("rawJson");
+      rawJson.style.display = "block";
+      rawJson.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function formatNumber(value) {
+      const number = Number(String(value ?? "0").replace(/,/g, ""));
+      if (Number.isNaN(number)) return escapeHtml(value);
+      return number.toLocaleString("zh-TW");
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+  </script>
+</body>
+</html>
